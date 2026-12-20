@@ -1,7 +1,8 @@
 {
   "name": "UDT/SEAL 스터디 타이머",
   "short_name": "UDT 타이머",
-  "start_url": "./index.html",
+  "start_url": "/study-timer-for-seal/",
+  "scope": "/study-timer-for-seal/",
   "display": "standalone",
   "background_color": "#060d17",
   "theme_color": "#060d17",
