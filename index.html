@@ -283,4 +283,992 @@
     <section id="tab-calendar" class="hidden space-y-3.5">
       <div class="tac-card p-3.5">
         <div class="flex items-center justify-between mb-3">
-          <button onclick="changeCalendarMonth(-1)" class="tac-btn w-8 h-8 bg-[#0b131d] border border-[#1e324a] flex items-center justify-center text-[#9cb4cf]">
+          <button onclick="changeCalendarMonth(-1)" class="tac-btn w-8 h-8 bg-[#0b131d] border border-[#1e324a] flex items-center justify-center text-[#9cb4cf]">◀</button>
+          <div class="text-center">
+            <div class="text-[10px] tracking-wider text-[#00e5ff] font-mono-hud">월간 기록</div>
+            <div id="calMonthTitle" class="text-base font-bold font-mono-hud text-white">2026년 12월</div>
+          </div>
+          <button onclick="changeCalendarMonth(1)" class="tac-btn w-8 h-8 bg-[#0b131d] border border-[#1e324a] flex items-center justify-center text-[#9cb4cf]">▶</button>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-[#738ca8] mb-1.5 font-mono-hud">
+          <div class="text-[#ff2a5f]">일</div>
+          <div>월</div>
+          <div>화</div>
+          <div>수</div>
+          <div>목</div>
+          <div>금</div>
+          <div class="text-[#2979ff]">토</div>
+        </div>
+
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
+      </div>
+
+      <!-- 선택일 요약 -->
+      <div class="tac-card p-3.5">
+        <div class="flex items-center justify-between mb-2 gap-2">
+          <div>
+            <div class="text-[10px] text-[#738ca8] font-mono-hud">선택일 기록 요약</div>
+            <div id="calSelectedDateLabel" class="text-sm font-bold font-mono-hud text-white">2026-12-20</div>
+          </div>
+          <button onclick="openDateTimetable()" class="tac-btn px-2.5 py-1.5 bg-[#091c2b] border border-[#00e5ff]/50 text-[#00e5ff] text-xs font-bold shrink-0">
+            타임테이블 열기 →
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between bg-[#050a12] border border-[#16273b] px-3 py-2 mb-1.5">
+          <span class="text-xs text-[#9cb4cf]">실제 누적 시간</span>
+          <span id="calSelectedTotal" class="font-mono-hud font-bold text-[#00e676]">00:00:00</span>
+        </div>
+
+        <div class="flex items-center justify-between mb-2 gap-2">
+          <span id="calSelectedRankStatus" class="text-[11px] text-[#00e5ff] font-mono-hud">계급: UDT/SEAL 준비생</span>
+          <span id="calSelectedGoalBadge" class="hidden goal-badge px-2 py-0.5 text-[10px] font-bold font-mono-hud">목표 달성</span>
+        </div>
+
+        <div id="calSelectedCompareSummary" class="text-[11px] font-mono-hud text-[#9cb4cf] bg-[#050a12] border border-[#16273b] px-2.5 py-1.5 mb-2">
+          일일 목표 달성률: 0% · 차이: -
+        </div>
+
+        <div id="calSelectedBreakdown" class="space-y-1.5 text-xs"></div>
+      </div>
+
+      <!-- 데이터 관리 -->
+      <div class="tac-card p-3.5 flex items-center justify-between gap-2">
+        <div>
+          <div class="text-xs font-bold text-[#e6f0ff] font-mono-hud">로컬 데이터 관리</div>
+          <div class="text-[10px] text-[#738ca8]">모든 기록은 브라우저에 자동 저장됩니다.</div>
+        </div>
+        <button onclick="openResetDataModal()" class="tac-btn px-3 py-1.5 bg-[#2a0b14] border border-[#ff2a5f]/60 text-[#ff2a5f] text-xs font-bold shrink-0">
+          데이터 초기화
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 하단 네비게이션 (작전 / 타임테이블 / 기록) -->
+  <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-[#040910]/95 backdrop-blur-md border-t border-[#1e324a] px-2 py-1.5 grid grid-cols-3 gap-1">
+    <button onclick="switchTab('timer')" data-nav="timer" class="nav-btn tac-btn py-2 text-xs font-bold text-[#00e5ff] bg-[#091c2b] border border-[#00e5ff]/40">
+      작전
+    </button>
+    <button onclick="switchTab('timetable')" data-nav="timetable" class="nav-btn tac-btn py-2 text-xs font-bold text-[#738ca8] border border-transparent">
+      타임테이블
+    </button>
+    <button onclick="switchTab('calendar')" data-nav="calendar" class="nav-btn tac-btn py-2 text-xs font-bold text-[#738ca8] border border-transparent">
+      기록
+    </button>
+  </nav>
+
+  <!-- 임무 등록 모달 -->
+  <div id="addSubjectModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="tac-card w-full max-w-sm p-4 space-y-3.5 border-[#00e5ff]/50">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-[#00e5ff] font-mono-hud">임무 등록</h3>
+        <button onclick="closeAddSubjectModal()" class="text-[#738ca8] hover:text-white text-lg leading-none">×</button>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-xs text-[#9cb4cf]">임무명</label>
+        <input id="newSubjectName" type="text" maxlength="20" placeholder="예: 수학, 영어, 전공, 독서..."
+               class="w-full px-3 py-2 bg-[#040910] border border-[#1e324a] text-sm text-white focus:outline-none focus:border-[#00e5ff]" />
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-xs text-[#9cb4cf]">고시인성 형광색 (6종)</label>
+        <div id="colorPickerRow" class="grid grid-cols-3 gap-1.5"></div>
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeAddSubjectModal()" class="tac-btn flex-1 py-2 bg-[#0b131d] border border-[#1e324a] text-xs font-semibold text-[#9cb4cf]">취소</button>
+        <button onclick="confirmAddSubject()" class="tac-btn flex-1 py-2 bg-[#00e5ff] text-xs font-bold text-[#040910]">등록 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 타임테이블 일반 일정 기록 모달 -->
+  <div id="addManualModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="tac-card w-full max-w-sm p-4 space-y-3.5 border-[#2979ff]/60">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-[#00e5ff] font-mono-hud">타임테이블 일정 기록</h3>
+        <button onclick="closeAddManualModal()" class="text-[#738ca8] hover:text-white text-lg leading-none">×</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div class="space-y-1">
+          <label class="text-xs text-[#9cb4cf]">시작 시간</label>
+          <input id="manualStartTime" type="time" value="06:40"
+                 class="w-full px-2.5 py-2 bg-[#040910] border border-[#1e324a] text-sm font-mono-hud text-white focus:outline-none focus:border-[#00e5ff]" />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-[#9cb4cf]">종료 시간</label>
+          <input id="manualEndTime" type="time" value="07:30"
+                 class="w-full px-2.5 py-2 bg-[#040910] border border-[#1e324a] text-sm font-mono-hud text-white focus:outline-none focus:border-[#00e5ff]" />
+        </div>
+      </div>
+
+      <div class="space-y-1">
+        <label class="text-xs text-[#9cb4cf]">일정 내용</label>
+        <input id="manualLabel" type="text" maxlength="30" placeholder="예: 아침 운동, 식사, 휴식..."
+               class="w-full px-3 py-2 border text-sm font-bold focus:outline-none"
+               style="background-color:#e8eef5; color:#001F5B; border-color:rgba(0,31,91,0.5);" />
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeAddManualModal()" class="tac-btn flex-1 py-2 bg-[#0b131d] border border-[#1e324a] text-xs font-semibold text-[#9cb4cf]">취소</button>
+        <button onclick="confirmAddManualEntry()" class="tac-btn flex-1 py-2 text-xs font-bold text-white" style="background-color:#001F5B;">기록 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 데이터 초기화 확인 모달 -->
+  <div id="resetDataModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="tac-card w-full max-w-sm p-4 space-y-3.5 border-[#ff2a5f]/70">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-[#ff2a5f] font-mono-hud">데이터 초기화 확인</h3>
+        <button onclick="closeResetDataModal()" class="text-[#738ca8] hover:text-white text-lg leading-none">×</button>
+      </div>
+      <p class="text-xs text-[#9cb4cf] leading-relaxed">
+        저장된 모든 임무 목록, 작전 기록, 타임테이블 일정 및 명령 데이터가 삭제됩니다. 이 작업은 되돌릴 수 없습니다.
+      </p>
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeResetDataModal()" class="tac-btn flex-1 py-2 bg-[#0b131d] border border-[#1e324a] text-xs font-semibold text-[#9cb4cf]">취소</button>
+        <button onclick="confirmResetAllData()" class="tac-btn flex-1 py-2 bg-[#ff2a5f] text-xs font-bold text-white">전체 초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 알림 토스트 -->
+  <div id="toastBox" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-[#091c2b] border border-[#00e5ff] text-xs font-bold text-[#00e5ff] font-mono-hud shadow-lg whitespace-nowrap"></div>
+
+  <script>
+    const STORAGE_KEY = 'udt_seal_study_hud_v5';
+    const DAILY_GOAL_SEC = 10 * 3600; // 일일 목표 10시간
+
+    // 4단계 일일 10시간 진급 체계
+    const RANKS = [
+      { lv: 1, name: 'UDT/SEAL 준비생', min: 0 },
+      { lv: 2, name: 'UDT/SEAL 교육생', min: 180 },
+      { lv: 3, name: 'UDT/SEAL 특전요원(초급)', min: 420 },
+      { lv: 4, name: 'UDT/SEAL 특전요원', min: 600 }
+    ];
+
+    // 고시인성 형광색 6종
+    const NEON_COLORS = [
+      { id: 'neon-red', name: '형광 빨강', hex: '#ff2a5f', swatchClass: 'neon-swatch-red' },
+      { id: 'neon-blue', name: '형광 파랑', hex: '#2979ff', swatchClass: 'neon-swatch-blue' },
+      { id: 'neon-green', name: '형광 초록', hex: '#00e676', swatchClass: 'neon-swatch-green' },
+      { id: 'neon-yellow', name: '형광 노랑', hex: '#ffea00', swatchClass: 'neon-swatch-yellow' },
+      { id: 'neon-purple', name: '형광 보라', hex: '#d500f9', swatchClass: 'neon-swatch-purple' },
+      { id: 'neon-sky', name: '형광 하늘', hex: '#00e5ff', swatchClass: 'neon-swatch-sky' }
+    ];
+
+    const TIMELINE_START_MIN = 5 * 60 + 30;  // 05:30
+    const TIMELINE_END_MIN = 25 * 60 + 30;   // 익일 01:30
+    const TIMELINE_HEIGHT = TIMELINE_END_MIN - TIMELINE_START_MIN;
+
+    let state = {
+      subjects: [],
+      sessions: [],
+      manualEntries: [],
+      planByDate: {},
+      activeSubjectId: null,
+      activeStartMs: null,
+      isPaused: false,
+      selectedDate: getTodayKey(),
+      calYear: new Date().getFullYear(),
+      calMonth: new Date().getMonth()
+    };
+
+    let timerInterval = null;
+    let selectedModalColor = NEON_COLORS[2].id;
+    let lastObservedTodayKey = null;
+
+    function formatDateKey(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getTodayKey() {
+      return formatDateKey(new Date());
+    }
+
+    function formatHMS(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+    }
+
+    function formatHMShort(totalSec) {
+      const m = Math.floor(Math.max(0, totalSec) / 60);
+      return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+    }
+
+    function formatMinShort(totalMin) {
+      const m = Math.max(0, Math.round(totalMin));
+      if (m >= 60) return `${Math.floor(m / 60)}h${m % 60 > 0 ? ` ${m % 60}m` : ''}`;
+      return `${m}m`;
+    }
+
+    function formatRemainingHM(remMin) {
+      const m = Math.max(0, Math.ceil(remMin));
+      const h = Math.floor(m / 60);
+      const rm = m % 60;
+      if (h > 0) return `${h}시간 ${rm}분`;
+      return `${rm}분`;
+    }
+
+    function getNeonInfo(colorId) {
+      return NEON_COLORS.find(c => c.id === colorId) || NEON_COLORS[2];
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('udt_seal_study_hud_v4');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            subjects: Array.isArray(parsed.subjects) ? parsed.subjects : [],
+            sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
+            manualEntries: Array.isArray(parsed.manualEntries) ? parsed.manualEntries : [],
+            planByDate: (parsed.planByDate && typeof parsed.planByDate === 'object') ? parsed.planByDate : {}
+          };
+        }
+        if (!state.selectedDate) state.selectedDate = getTodayKey();
+      } catch (e) {
+        console.error('데이터 로드 오류:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('데이터 저장 오류:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBox');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function switchTab(tabName) {
+      ['timer', 'timetable', 'calendar'].forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        if (el) el.classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === tabName;
+        btn.classList.toggle('text-[#00e5ff]', active);
+        btn.classList.toggle('bg-[#091c2b]', active);
+        btn.classList.toggle('border-[#00e5ff]/40', active);
+        btn.classList.toggle('text-[#738ca8]', !active);
+        btn.classList.toggle('border-transparent', !active);
+      });
+      if (tabName === 'timetable') renderTimetable();
+      else if (tabName === 'calendar') renderCalendar();
+      else renderTimerTab();
+    }
+
+    function openAddSubjectModal() {
+      const input = document.getElementById('newSubjectName');
+      input.value = '';
+      selectedModalColor = NEON_COLORS[state.subjects.length % NEON_COLORS.length].id;
+      renderColorPicker();
+      document.getElementById('addSubjectModal').classList.remove('hidden');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeAddSubjectModal() {
+      document.getElementById('addSubjectModal').classList.add('hidden');
+    }
+
+    function renderColorPicker() {
+      document.getElementById('colorPickerRow').innerHTML = NEON_COLORS.map(c => {
+        const sel = selectedModalColor === c.id;
+        return `
+          <button type="button" onclick="selectModalColor('${c.id}')"
+            class="tac-btn flex flex-col items-center gap-1 p-2 border ${sel ? 'border-[#00e5ff] bg-[#091c2b]' : 'border-[#1e324a] bg-[#050a12] opacity-85'}">
+            <div class="w-full h-5 ${c.swatchClass}"></div>
+            <span class="text-[10px] font-bold text-[#e6f0ff] truncate w-full text-center">${c.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectModalColor(cId) {
+      selectedModalColor = cId;
+      renderColorPicker();
+    }
+
+    function confirmAddSubject() {
+      const name = document.getElementById('newSubjectName').value.trim();
+      if (!name) return showToast('임무명을 입력해 주세요.');
+      state.subjects.push({
+        id: 'sub_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        name,
+        color: selectedModalColor
+      });
+      saveState();
+      closeAddSubjectModal();
+      renderTimerTab();
+      showToast(`임무 '${name}' 등록 완료`);
+    }
+
+    function deleteSubject(subId) {
+      if (state.activeSubjectId === subId) stopTimer('임무 복귀');
+      state.subjects = state.subjects.filter(s => s.id !== subId);
+      saveState();
+      renderAll();
+      showToast('임무가 삭제되었습니다.');
+    }
+
+    function openResetDataModal() {
+      document.getElementById('resetDataModal').classList.remove('hidden');
+    }
+
+    function closeResetDataModal() {
+      document.getElementById('resetDataModal').classList.add('hidden');
+    }
+
+    function confirmResetAllData() {
+      state = {
+        subjects: [],
+        sessions: [],
+        manualEntries: [],
+        planByDate: {},
+        activeSubjectId: null,
+        activeStartMs: null,
+        isPaused: false,
+        selectedDate: getTodayKey(),
+        calYear: new Date().getFullYear(),
+        calMonth: new Date().getMonth()
+      };
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem('udt_seal_study_hud_v4');
+      } catch (e) {
+        console.error('데이터 삭제 오류:', e);
+      }
+      closeResetDataModal();
+      renderAll();
+      showToast('모든 데이터가 초기화되었습니다.');
+    }
+
+    function getElapsedActiveSec() {
+      if (!state.activeSubjectId || !state.activeStartMs || state.isPaused) return 0;
+      return Math.max(0, Math.floor((Date.now() - state.activeStartMs) / 1000));
+    }
+
+    function getDayTotalSec(dateKey) {
+      let total = 0;
+      for (const s of state.sessions) {
+        if (s.date === dateKey) total += Math.max(0, s.endSec - s.startSec);
+      }
+      if (dateKey === getTodayKey() && state.activeSubjectId && !state.isPaused) total += getElapsedActiveSec();
+      return total;
+    }
+
+    function getSubjectDaySec(dateKey, subjectId) {
+      let total = 0;
+      for (const s of state.sessions) {
+        if (s.date === dateKey && s.subjectId === subjectId) total += Math.max(0, s.endSec - s.startSec);
+      }
+      if (dateKey === getTodayKey() && state.activeSubjectId === subjectId && !state.isPaused) total += getElapsedActiveSec();
+      return total;
+    }
+
+    function getRankInfo(todayMin) {
+      let current = RANKS[0];
+      let next = null;
+      for (let i = 0; i < RANKS.length; i++) {
+        if (todayMin >= RANKS[i].min) {
+          current = RANKS[i];
+          next = RANKS[i + 1] || null;
+        }
+      }
+      return { current, next };
+    }
+
+    function commitActiveSession(clearActive = true) {
+      if (!state.activeSubjectId || !state.activeStartMs) return;
+      if (!state.isPaused) {
+        const startDate = new Date(state.activeStartMs);
+        const elapsed = Math.floor((Date.now() - state.activeStartMs) / 1000);
+        if (elapsed > 0) {
+          const startSec = startDate.getHours() * 3600 + startDate.getMinutes() * 60 + startDate.getSeconds();
+          state.sessions.push({
+            date: formatDateKey(startDate),
+            subjectId: state.activeSubjectId,
+            startSec,
+            endSec: Math.min(86400, startSec + elapsed)
+          });
+        }
+      }
+      if (clearActive) {
+        state.activeSubjectId = null;
+        state.activeStartMs = null;
+        state.isPaused = false;
+      } else {
+        state.activeStartMs = null;
+      }
+    }
+
+    function startSubjectTimer(subId) {
+      if (state.activeSubjectId === subId) {
+        togglePauseActiveTimer();
+        return;
+      }
+      if (state.activeSubjectId) commitActiveSession(true);
+      state.activeSubjectId = subId;
+      state.activeStartMs = Date.now();
+      state.isPaused = false;
+      saveState();
+      ensureInterval();
+      renderAll();
+      showToast('작전 투입');
+    }
+
+    function togglePauseActiveTimer() {
+      if (!state.activeSubjectId) return;
+      if (!state.isPaused) {
+        commitActiveSession(false);
+        state.isPaused = true;
+        saveState();
+        renderAll();
+        showToast('일시정지');
+      } else {
+        state.activeStartMs = Date.now();
+        state.isPaused = false;
+        saveState();
+        ensureInterval();
+        renderAll();
+        showToast('작전 재개');
+      }
+    }
+
+    function stopTimer(reasonLabel = '임무 복귀') {
+      if (!state.activeSubjectId) return;
+      commitActiveSession(true);
+      saveState();
+      renderAll();
+      showToast(`${reasonLabel} · 기록 저장 완료`);
+    }
+
+    function ensureInterval() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(updateLiveDisplays, 1000);
+    }
+
+    function updateLiveDisplays() {
+      const todayKey = getTodayKey();
+      if (lastObservedTodayKey && lastObservedTodayKey !== todayKey) {
+        if (state.activeSubjectId) {
+          commitActiveSession(true);
+          saveState();
+        }
+        state.selectedDate = todayKey;
+        renderAll();
+        return;
+      }
+      lastObservedTodayKey = todayKey;
+
+      const todaySec = getDayTotalSec(todayKey);
+      document.getElementById('headerDateText').textContent = todayKey;
+      document.getElementById('headerTodayTotal').textContent = formatHMS(todaySec);
+
+      const remSec = DAILY_GOAL_SEC - todaySec;
+      const cdEl = document.getElementById('headerCountdown');
+      if (remSec > 0) {
+        cdEl.textContent = `-${formatHMS(remSec)}`;
+        cdEl.className = 'font-bold text-[#00e5ff]';
+      } else {
+        cdEl.textContent = `+${formatHMS(Math.abs(remSec))}`;
+        cdEl.className = 'font-bold text-[#00e676]';
+      }
+
+      document.getElementById('liveIndicator').classList.toggle('hidden', !state.activeSubjectId || state.isPaused);
+
+      if (state.activeSubjectId) {
+        const subSec = getSubjectDaySec(todayKey, state.activeSubjectId);
+        const subEl = document.getElementById(`sub-time-${state.activeSubjectId}`);
+        if (subEl) subEl.textContent = formatHMS(subSec);
+
+        const activeElapsedEl = document.getElementById('activeSessionElapsed');
+        if (activeElapsedEl) activeElapsedEl.textContent = formatHMS(getElapsedActiveSec());
+      }
+
+      updateHUDVisuals(todaySec);
+    }
+
+    function updateHUDVisuals(todaySec) {
+      const todayMin = todaySec / 60;
+      const { current, next } = getRankInfo(todayMin);
+      const isGoalMet = todaySec >= DAILY_GOAL_SEC;
+
+      document.getElementById('hudRankBadge').textContent = current.name;
+      document.getElementById('hudGoalBadge').classList.toggle('hidden', !isGoalMet);
+      document.getElementById('hudTotalTimeShort').textContent = formatHMShort(todaySec);
+      document.getElementById('hudDailyGoalRatio').textContent = `${(todaySec / 3600).toFixed(1)} / 10h`;
+
+      if (next) {
+        const pct = Math.min(100, Math.max(0, Math.floor(((todayMin - current.min) / (next.min - current.min)) * 100)));
+        document.getElementById('hudNextRankLabel').textContent = `진급 진행률 · ${next.name}까지 ${formatRemainingHM(next.min - todayMin)}`;
+        document.getElementById('hudExpPercent').textContent = `${pct}%`;
+        document.getElementById('hudExpBar').style.width = `${pct}%`;
+      } else {
+        document.getElementById('hudNextRankLabel').textContent = '10시간 목표 달성 · UDT/SEAL 특전요원';
+        document.getElementById('hudExpPercent').textContent = '100%';
+        document.getElementById('hudExpBar').style.width = '100%';
+      }
+    }
+
+    function renderTimerTab() {
+      const todayKey = getTodayKey();
+      const banner = document.getElementById('activeTimerBanner');
+      if (state.activeSubjectId) {
+        const sub = state.subjects.find(s => s.id === state.activeSubjectId);
+        if (sub) {
+          banner.classList.remove('hidden');
+          document.getElementById('activeSubjectName').textContent = sub.name;
+          document.getElementById('activeDot').style.backgroundColor = state.isPaused ? '#ffea00' : getNeonInfo(sub.color).hex;
+          document.getElementById('activeDot').classList.toggle('animate-pulse-dot', !state.isPaused);
+          document.getElementById('activeStatusLabel').textContent = state.isPaused ? '일시정지됨 (PAUSED)' : '작전 진행 중 (LIVE)';
+          document.getElementById('activeStatusLabel').className = state.isPaused
+            ? 'text-[10px] tracking-wider text-[#ffea00] font-mono-hud'
+            : 'text-[10px] tracking-wider text-[#00e676] font-mono-hud';
+          document.getElementById('activeSessionElapsed').textContent = formatHMS(getElapsedActiveSec());
+          document.getElementById('pauseResumeBtn').textContent = state.isPaused ? '재개' : '일시정지';
+        }
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      const container = document.getElementById('subjectListContainer');
+      if (state.subjects.length === 0) {
+        container.innerHTML = `
+          <div class="tac-card p-6 text-center border-dashed border-[#1e324a]">
+            <div class="text-sm font-bold text-[#e6f0ff]">등록된 임무가 없습니다</div>
+            <div class="text-xs text-[#738ca8] mt-1 mb-3.5">임무를 등록하고 작전에 투입하세요.</div>
+            <button onclick="openAddSubjectModal()" class="tac-btn px-4 py-2 bg-[#00e5ff] text-[#040910] text-xs font-bold">
+              + 임무 등록
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = state.subjects.map(sub => {
+        const isActive = state.activeSubjectId === sub.id;
+        const sec = getSubjectDaySec(todayKey, sub.id);
+        const neon = getNeonInfo(sub.color);
+        return `
+          <div class="tac-card p-3 flex items-center justify-between gap-2 ${isActive ? 'border-[#00e676]/70 bg-[#081710]' : ''}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-1.5 h-10 shrink-0" style="background-color:${neon.hex}; box-shadow:0 0 8px ${neon.hex};"></div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <div class="text-sm font-bold text-white truncate">${escapeHtml(sub.name)}</div>
+                  <span class="text-[9px] px-1 py-0.5 bg-[#050a12] text-[#9cb4cf] border border-[#1e324a] shrink-0">${neon.name}</span>
+                </div>
+                <div id="sub-time-${sub.id}" class="text-xs font-mono-hud ${isActive && !state.isPaused ? 'text-[#00e676]' : 'text-[#9cb4cf]'} mt-0.5">${formatHMS(sec)}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="startSubjectTimer('${sub.id}')" class="tac-btn px-3 py-2 text-xs font-bold border"
+                style="${isActive
+                  ? (state.isPaused
+                      ? 'background-color:#ffea0022; border-color:#ffea00; color:#ffea00;'
+                      : 'background-color:#00e5ff22; border-color:#00e5ff; color:#00e5ff;')
+                  : `background-color:${neon.hex}22; border-color:${neon.hex}; color:${neon.hex};`}">
+                ${isActive ? (state.isPaused ? '재개' : '일시정지') : '작전 투입'}
+              </button>
+              <button onclick="deleteSubject('${sub.id}')" class="tac-btn px-2 py-2 text-[11px] text-[#738ca8] hover:text-[#ff2a5f]">삭제</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function parsePlanTimeToMin(hhmm) {
+      const parts = hhmm.split(':').map(Number);
+      if (parts.length !== 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return null;
+      let total = parts[0] * 60 + parts[1];
+      if (total < TIMELINE_START_MIN) total += 1440;
+      return total;
+    }
+
+    function parsePlanEntries(dateKey) {
+      const rawText = (state.planByDate && state.planByDate[dateKey]) ? state.planByDate[dateKey] : '';
+      const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
+      const timedItems = [];
+      const plainItems = [];
+      let totalPlannedMin = 0;
+
+      for (const line of lines) {
+        const rangeMatch = line.match(/^(\d{1,2}:\d{2})\s*[-~–]\s*(\d{1,2}:\d{2})\s*(.*)$/);
+        if (rangeMatch) {
+          const sMin = parsePlanTimeToMin(rangeMatch[1]);
+          const eMin = parsePlanTimeToMin(rangeMatch[2]);
+          if (sMin !== null && eMin !== null && eMin > sMin) {
+            totalPlannedMin += (eMin - sMin);
+            timedItems.push({
+              startMin: sMin,
+              endMin: eMin,
+              text: rangeMatch[3] ? `${rangeMatch[1]}-${rangeMatch[2]} ${rangeMatch[3]}` : `${rangeMatch[1]}-${rangeMatch[2]}`
+            });
+            continue;
+          }
+        }
+        const singleMatch = line.match(/^(\d{1,2}:\d{2})\s*(.*)$/);
+        if (singleMatch) {
+          const sMin = parsePlanTimeToMin(singleMatch[1]);
+          if (sMin !== null) {
+            totalPlannedMin += 45;
+            timedItems.push({ startMin: sMin, endMin: sMin + 45, text: line });
+            continue;
+          }
+        }
+        plainItems.push(line);
+      }
+
+      return { timedItems, plainItems, totalPlannedMin };
+    }
+
+    function computeComparison(dateKey) {
+      const { totalPlannedMin } = parsePlanEntries(dateKey);
+      const actualMin = Math.floor(getDayTotalSec(dateKey) / 60);
+      const targetMin = totalPlannedMin > 0 ? totalPlannedMin : 600;
+      const rate = Math.min(999, Math.round((actualMin / targetMin) * 100));
+      const gapMin = Math.max(0, totalPlannedMin - actualMin);
+      const isGoalMet = getDayTotalSec(dateKey) >= DAILY_GOAL_SEC;
+      return { totalPlannedMin, actualMin, rate, gapMin, isGoalMet };
+    }
+
+    function shiftSelectedDate(delta) {
+      const [y, m, d] = state.selectedDate.split('-').map(Number);
+      state.selectedDate = formatDateKey(new Date(y, m - 1, d + delta));
+      renderTimetable();
+    }
+
+    function goToToday() {
+      state.selectedDate = getTodayKey();
+      renderTimetable();
+    }
+
+    function saveStudyPlanText() {
+      const input = document.getElementById('studyPlanInput');
+      if (!input) return;
+      state.planByDate[state.selectedDate] = input.value;
+      saveState();
+      renderTimetable();
+      showToast('명령 저장 완료');
+    }
+
+    function clearStudyPlanText() {
+      const input = document.getElementById('studyPlanInput');
+      if (input) input.value = '';
+      delete state.planByDate[state.selectedDate];
+      saveState();
+      renderTimetable();
+      showToast('명령이 초기화되었습니다.');
+    }
+
+    function renderPlanBackgroundHtml(dateKey) {
+      const { timedItems, plainItems } = parsePlanEntries(dateKey);
+      let html = '';
+      for (const item of timedItems) {
+        const clampedStart = Math.max(TIMELINE_START_MIN, item.startMin);
+        const clampedEnd = Math.min(TIMELINE_END_MIN, item.endMin);
+        if (clampedEnd <= clampedStart) continue;
+        const topPx = clampedStart - TIMELINE_START_MIN;
+        const heightPx = Math.max(18, clampedEnd - clampedStart);
+        html += `
+          <div class="absolute left-12 right-2 px-2 py-0.5 bg-[#0e1e30]/50 border border-dashed border-[#ffea00]/30 pointer-events-none select-none overflow-hidden"
+               style="top:${topPx}px; height:${heightPx}px; z-index:1;">
+            <span class="text-[11px] font-mono-hud text-[#ffea00]/65 truncate block">${escapeHtml(item.text)}</span>
+          </div>
+        `;
+      }
+      if (plainItems.length > 0) {
+        html += `
+          <div class="absolute left-12 right-2 top-3 p-2 bg-[#0e1e30]/45 border border-dashed border-[#ffea00]/25 pointer-events-none select-none space-y-1" style="z-index:1;">
+            <div class="text-[10px] font-bold font-mono-hud text-[#ffea00]/60">명령</div>
+            ${plainItems.map(p => `<div class="text-[11px] font-mono-hud text-[#9cb4cf]/70">${escapeHtml(p)}</div>`).join('')}
+          </div>
+        `;
+      }
+      return html;
+    }
+
+    function openAddManualModal(defaultStartMin = null) {
+      if (defaultStartMin !== null) {
+        const normStart = defaultStartMin % 1440;
+        const sh = String(Math.floor(normStart / 60)).padStart(2, '0');
+        const sm = String(normStart % 60).padStart(2, '0');
+        const endM = Math.min(1440, normStart + 60);
+        const eh = String(Math.floor(endM / 60)).padStart(2, '0');
+        const em = String(endM % 60).padStart(2, '0');
+        document.getElementById('manualStartTime').value = `${sh}:${sm}`;
+        document.getElementById('manualEndTime').value = endM === 1440 ? '23:59' : `${eh}:${em}`;
+      }
+      document.getElementById('manualLabel').value = '';
+      document.getElementById('addManualModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('manualLabel').focus(), 50);
+    }
+
+    function closeAddManualModal() {
+      document.getElementById('addManualModal').classList.add('hidden');
+    }
+
+    function confirmAddManualEntry() {
+      const startVal = document.getElementById('manualStartTime').value;
+      const endVal = document.getElementById('manualEndTime').value;
+      const label = document.getElementById('manualLabel').value.trim();
+      if (!startVal || !endVal || !label) return showToast('시작/종료 시간과 내용을 입력하세요.');
+
+      const [sh, sm] = startVal.split(':').map(Number);
+      const [eh, em] = endVal.split(':').map(Number);
+      const startMin = sh * 60 + sm;
+      let endMin = eh * 60 + em;
+      if (endVal === '23:59') endMin = 1440;
+      if (endMin <= startMin) return showToast('종료 시간은 시작 시간보다 뒤여야 합니다.');
+
+      state.manualEntries.push({
+        id: 'man_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        date: state.selectedDate,
+        startMin,
+        endMin,
+        label
+      });
+      saveState();
+      closeAddManualModal();
+      renderTimetable();
+      showToast('일정 기록 완료');
+    }
+
+    function deleteManualEntry(entryId) {
+      state.manualEntries = state.manualEntries.filter(e => e.id !== entryId);
+      saveState();
+      renderTimetable();
+      showToast('일정 삭제 완료');
+    }
+
+    function handleTimelineClick(e) {
+      if (e.target.closest('.manual-entry-block')) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const offsetY = Math.max(0, Math.min(TIMELINE_HEIGHT - 1, Math.floor(e.clientY - rect.top)));
+      openAddManualModal(TIMELINE_START_MIN + offsetY);
+    }
+
+    function renderTimetable() {
+      const dateKey = state.selectedDate;
+      document.getElementById('ttDateTitle').textContent = dateKey;
+      document.getElementById('ttDayTotal').textContent = formatHMS(getDayTotalSec(dateKey));
+
+      const cmp = computeComparison(dateKey);
+      document.getElementById('compareRate').textContent = `${cmp.rate}%`;
+      document.getElementById('comparePlanVsActual').textContent = `${formatMinShort(cmp.totalPlannedMin)} / ${formatMinShort(cmp.actualMin)}`;
+      document.getElementById('compareGap').textContent = cmp.totalPlannedMin > 0 ? formatMinShort(cmp.gapMin) : '-';
+      document.getElementById('compareGoalBadge').classList.toggle('hidden', !cmp.isGoalMet);
+
+      const planInput = document.getElementById('studyPlanInput');
+      if (planInput) planInput.value = (state.planByDate && state.planByDate[dateKey]) ? state.planByDate[dateKey] : '';
+
+      const liveSessions = state.sessions.filter(s => s.date === dateKey);
+      if (dateKey === getTodayKey() && state.activeSubjectId && state.activeStartMs && !state.isPaused) {
+        const start = new Date(state.activeStartMs);
+        const startSec = start.getHours() * 3600 + start.getMinutes() * 60 + start.getSeconds();
+        liveSessions.push({ date: dateKey, subjectId: state.activeSubjectId, startSec, endSec: Math.min(86400, startSec + getElapsedActiveSec()) });
+      }
+
+      let guidesHtml = '';
+      for (let m = TIMELINE_START_MIN; m <= TIMELINE_END_MIN; m += 30) {
+        const top = m - TIMELINE_START_MIN;
+        const isHour = m % 60 === 0;
+        const hr = String(Math.floor(m / 60) % 24).padStart(2, '0');
+        const label = isHour && m < TIMELINE_END_MIN
+          ? `<span class="absolute left-0 w-9 pr-1.5 text-right text-[10px] font-mono-hud text-[#5d7794] leading-none" style="top:${top - 5}px;">${hr}:00</span>`
+          : '';
+        guidesHtml += `${label}<div class="absolute left-10 right-0 ${isHour ? 'border-t border-[#1e324a]' : 'border-t border-[#111e2e]'}" style="top:${top}px;"></div>`;
+      }
+
+      const wakeMarkerHtml = `
+        <div class="absolute left-10 right-0 border-t border-dashed border-[#00e676]/80 pointer-events-none" style="top:${(6 * 60 + 40) - TIMELINE_START_MIN}px; z-index:5;">
+          <span class="absolute right-1 -top-3.5 text-[9px] font-mono-hud font-bold px-1 bg-[#050a12] text-[#00e676]">기상 06:40</span>
+        </div>
+      `;
+      const sleepMarkerHtml = `
+        <div class="absolute left-10 right-0 border-t border-dashed border-[#9cb4cf]/80 pointer-events-none" style="top:${1440 - TIMELINE_START_MIN}px; z-index:5;">
+          <span class="absolute right-1 -top-3.5 text-[9px] font-mono-hud font-bold px-1 bg-[#050a12] text-[#9cb4cf]">수면 24:00</span>
+        </div>
+      `;
+
+      let blocksHtml = '';
+      for (const s of liveSessions) {
+        const startMin = Math.max(TIMELINE_START_MIN, Math.floor(s.startSec / 60));
+        const endMin = Math.min(TIMELINE_END_MIN, Math.ceil(s.endSec / 60));
+        if (endMin <= startMin) continue;
+        const sub = state.subjects.find(x => x.id === s.subjectId);
+        const neon = getNeonInfo(sub ? sub.color : 'neon-green');
+        blocksHtml += `
+          <div class="absolute left-11 right-1 pointer-events-none"
+               style="top:${startMin - TIMELINE_START_MIN}px; height:${Math.max(1, endMin - startMin)}px; background-color:${neon.hex}; box-shadow:0 0 8px ${neon.hex}99; opacity:0.86; z-index:3;"></div>
+        `;
+      }
+
+      const manualsHtml = state.manualEntries.filter(e => e.date === dateKey).map(entry => {
+        const startMin = Math.max(TIMELINE_START_MIN, entry.startMin);
+        const endMin = Math.min(TIMELINE_END_MIN, entry.endMin);
+        if (endMin <= startMin) return '';
+        return `
+          <div class="manual-entry-block absolute left-11 right-1 px-2 flex items-center justify-between overflow-hidden cursor-pointer"
+               onclick="deleteManualEntry('${entry.id}')"
+               style="top:${startMin - TIMELINE_START_MIN}px; height:${Math.max(16, endMin - startMin)}px; background-color:rgba(232,240,250,0.92); border:1px solid #001F5B; border-left:3px solid #001F5B; z-index:4;">
+            <span class="text-[11px] font-bold truncate" style="color:#001F5B;">${escapeHtml(entry.label)}</span>
+            <span class="text-[10px] font-bold ml-1" style="color:#001F5B;">×</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('timetableGrid').innerHTML = `
+        <div onclick="handleTimelineClick(event)" class="relative w-full bg-[#050a12] border border-[#16273b] overflow-hidden cursor-pointer" style="height:${TIMELINE_HEIGHT + 12}px;">
+          ${guidesHtml}
+          ${renderPlanBackgroundHtml(dateKey)}
+          ${blocksHtml}
+          ${manualsHtml}
+          ${wakeMarkerHtml}
+          ${sleepMarkerHtml}
+        </div>
+      `;
+
+      renderBreakdownList('ttBreakdownList', dateKey);
+    }
+
+    function renderBreakdownList(containerId, dateKey) {
+      const totals = {};
+      for (const s of state.sessions) {
+        if (s.date === dateKey) totals[s.subjectId] = (totals[s.subjectId] || 0) + Math.max(0, s.endSec - s.startSec);
+      }
+      if (dateKey === getTodayKey() && state.activeSubjectId && !state.isPaused) {
+        totals[state.activeSubjectId] = (totals[state.activeSubjectId] || 0) + getElapsedActiveSec();
+      }
+      const entries = Object.entries(totals).filter(([, sec]) => sec > 0).sort((a, b) => b[1] - a[1]);
+      const el = document.getElementById(containerId);
+      if (entries.length === 0) {
+        el.innerHTML = `<div class="text-xs text-[#5d7794] py-2 text-center font-mono-hud">기록 없음</div>`;
+        return;
+      }
+      el.innerHTML = entries.map(([subId, sec]) => {
+        const sub = state.subjects.find(x => x.id === subId);
+        const neon = getNeonInfo(sub ? sub.color : 'neon-green');
+        return `
+          <div class="flex items-center justify-between py-1.5 border-b border-[#16273b] last:border-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 shrink-0" style="background-color:${neon.hex}; box-shadow:0 0 6px ${neon.hex};"></span>
+              <span class="text-[#e6f0ff] truncate">${escapeHtml(sub ? sub.name : '삭제된 임무')}</span>
+            </div>
+            <span class="font-mono-hud text-[#9cb4cf] shrink-0">${formatHMS(sec)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function changeCalendarMonth(delta) {
+      state.calMonth += delta;
+      if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+      else if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+      renderCalendar();
+    }
+
+    function selectCalendarDate(dateKey) {
+      state.selectedDate = dateKey;
+      renderCalendar();
+    }
+
+    function openDateTimetable() {
+      switchTab('timetable');
+    }
+
+    function renderCalendar() {
+      const y = state.calYear, m = state.calMonth;
+      document.getElementById('calMonthTitle').textContent = `${y}년 ${m + 1}월`;
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const todayKey = getTodayKey();
+
+      let html = '';
+      for (let i = 0; i < firstDay; i++) html += `<div class="h-14"></div>`;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const sec = getDayTotalSec(key);
+        const isSelected = key === state.selectedDate;
+        const isToday = key === todayKey;
+        const isGoalMet = sec >= DAILY_GOAL_SEC;
+
+        let bg = 'bg-[#050a12]';
+        if (isGoalMet) bg = 'bg-[#0c2b17]';
+        else if (sec >= 3600) bg = 'bg-[#0d1f30]';
+        else if (sec >= 60) bg = 'bg-[#0a1624]';
+
+        html += `
+          <button onclick="selectCalendarDate('${key}')" class="tac-btn h-14 ${bg} border ${isSelected ? 'border-[#00e5ff] ring-1 ring-[#00e5ff]/50' : (isToday ? 'border-[#ffea00]/70' : 'border-[#16273b]')} flex flex-col items-center justify-between p-1">
+            <div class="w-full flex items-center justify-between font-mono-hud">
+              <span class="text-[11px] font-bold ${isToday ? 'text-[#ffea00]' : 'text-[#e6f0ff]'}">${d}</span>
+              <span class="text-[9px] text-[#00e676] leading-none">${isGoalMet ? '●' : ''}</span>
+            </div>
+            <span class="text-[9px] font-mono-hud font-semibold ${sec > 0 ? 'text-[#00e676]' : 'text-transparent'} truncate w-full text-center">${sec >= 60 ? formatHMShort(sec) : '-'}</span>
+          </button>
+        `;
+      }
+      document.getElementById('calendarGrid').innerHTML = html;
+
+      const selSec = getDayTotalSec(state.selectedDate);
+      const cmp = computeComparison(state.selectedDate);
+      document.getElementById('calSelectedDateLabel').textContent = state.selectedDate;
+      document.getElementById('calSelectedTotal').textContent = formatHMS(selSec);
+      document.getElementById('calSelectedRankStatus').textContent = `계급: ${getRankInfo(selSec / 60).current.name}`;
+      document.getElementById('calSelectedGoalBadge').classList.toggle('hidden', !cmp.isGoalMet);
+      document.getElementById('calSelectedCompareSummary').textContent = `일일 목표 달성률: ${cmp.rate}% · 차이: ${cmp.totalPlannedMin > 0 ? formatMinShort(cmp.gapMin) : '-'}`;
+      renderBreakdownList('calSelectedBreakdown', state.selectedDate);
+    }
+
+    function renderAll() {
+      updateLiveDisplays();
+      renderTimerTab();
+      if (!document.getElementById('tab-timetable').classList.contains('hidden')) renderTimetable();
+      if (!document.getElementById('tab-calendar').classList.contains('hidden')) renderCalendar();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      ensureInterval();
+      renderAll();
+    });
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js');
+      });
+    }
+  </script>
+</body>
+</html>
