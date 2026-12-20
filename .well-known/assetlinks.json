@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.bsdaudt.twa",
+        "sha256_cert_fingerprints": ["A0:67:80:A4:DE:1B:AE:28:1B:6F:51:3C:CA:5B:55:72:DA:30:D1:11:E2:3E:5D:64:B1:18:D6:CC:8F:8D:75:99"]
+      }
+    }]
