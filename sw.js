@@ -1,4 +1,4 @@
-const CACHE_NAME = 'udt-timer-v1';
+const CACHE_NAME = 'udt-timer-v3';
 const URLS_TO_CACHE = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
